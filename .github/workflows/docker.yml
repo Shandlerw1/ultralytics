@@ -97,32 +97,37 @@ jobs:
     outputs:
       new_release: ${{ steps.check_tag.outputs.new_release }}
     steps:
+      - name: Harden the runner (Audit all outbound calls)
+        uses: step-security/harden-runner@f4a75cfd619ee5ce8d5b864b0d183aff3c69b55a # v2.13.1
+        with:
+          egress-policy: audit
+
       - name: Cleanup disk space
-        uses: ultralytics/actions/cleanup-disk@main
+        uses: ultralytics/actions/cleanup-disk@2e15ee11316a971598a859e4243b740fbb321715 # main
 
       - name: Checkout repo
-        uses: actions/checkout@v5
+        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
         with:
           fetch-depth: 0 # copy full .git directory to access full git history in Docker images
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
+        uses: docker/setup-buildx-action@e468171a9de216ec08956ac3ada2f0791b6bd435 # v3.11.1
 
       - name: Login to Docker Hub
-        uses: docker/login-action@v3
+        uses: docker/login-action@5e57cd118135c172c3672efd75eb46360885c0ef # v3.6.0
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       - name: Login to GHCR
-        uses: docker/login-action@v3
+        uses: docker/login-action@5e57cd118135c172c3672efd75eb46360885c0ef # v3.6.0
         with:
           registry: ghcr.io
           username: ${{ github.repository_owner }}
           password: ${{ secrets._GITHUB_TOKEN }}
 
       - name: Login to NVIDIA NGC
-        uses: docker/login-action@v3
+        uses: docker/login-action@5e57cd118135c172c3672efd75eb46360885c0ef # v3.6.0
         with:
           registry: nvcr.io
           username: $oauthtoken
@@ -158,7 +163,7 @@ jobs:
 
       - name: Build Base Image
         if: github.event_name == 'push' || github.event.inputs[matrix.dockerfile] == 'true'
-        uses: ultralytics/actions/retry@main
+        uses: ultralytics/actions/retry@2e15ee11316a971598a859e4243b740fbb321715 # main
         with:
           timeout_minutes: 120
           retry_delay_seconds: 60
@@ -178,7 +183,7 @@ jobs:
 
       - name: Build Derivative Images
         if: (github.event_name == 'push' || github.event.inputs[matrix.dockerfile] == 'true') && matrix.derivatives != ''
-        uses: ultralytics/actions/retry@main
+        uses: ultralytics/actions/retry@2e15ee11316a971598a859e4243b740fbb321715 # main
         with:
           timeout_minutes: 120
           retry_delay_seconds: 60
@@ -222,7 +227,7 @@ jobs:
 
       - name: Push All Images
         if: github.event_name == 'push' || (github.event.inputs[matrix.dockerfile] == 'true' && github.event.inputs.push == 'true')
-        uses: ultralytics/actions/retry@main
+        uses: ultralytics/actions/retry@2e15ee11316a971598a859e4243b740fbb321715 # main
         with:
           timeout_minutes: 15
           retry_delay_seconds: 300
@@ -260,6 +265,11 @@ jobs:
     # Only trigger actions on new Ultralytics releases
     if: success() && github.repository == 'ultralytics/ultralytics' && github.event_name == 'push' && needs.docker.outputs.new_release == 'true'
     steps:
+      - name: Harden the runner (Audit all outbound calls)
+        uses: step-security/harden-runner@f4a75cfd619ee5ce8d5b864b0d183aff3c69b55a # v2.13.1
+        with:
+          egress-policy: audit
+
       - name: Trigger Additional GitHub Actions
         env:
           GH_TOKEN: ${{ secrets._GITHUB_TOKEN }}
@@ -274,9 +284,14 @@ jobs:
     needs: [docker, trigger-actions]
     if: always()
     steps:
+      - name: Harden the runner (Audit all outbound calls)
+        uses: step-security/harden-runner@f4a75cfd619ee5ce8d5b864b0d183aff3c69b55a # v2.13.1
+        with:
+          egress-policy: audit
+
       - name: Check for failure and notify
         if: needs.docker.result == 'failure' && github.repository == 'ultralytics/ultralytics' && github.event_name == 'push' && github.run_attempt == '1'
-        uses: slackapi/slack-github-action@v2.1.1
+        uses: slackapi/slack-github-action@91efab103c0de0a537f72a35f6b8cda0ee76bf0a # v2.1.1
         with:
           webhook-type: incoming-webhook
           webhook: ${{ secrets.SLACK_WEBHOOK_URL_YOLO }}

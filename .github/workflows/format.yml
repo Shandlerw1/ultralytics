@@ -22,8 +22,13 @@ jobs:
   actions:
     runs-on: ubuntu-latest
     steps:
+      - name: Harden the runner (Audit all outbound calls)
+        uses: step-security/harden-runner@f4a75cfd619ee5ce8d5b864b0d183aff3c69b55a # v2.13.1
+        with:
+          egress-policy: audit
+
       - name: Run Ultralytics Actions
-        uses: ultralytics/actions@main
+        uses: ultralytics/actions@2e15ee11316a971598a859e4243b740fbb321715 # main
         with:
           token: ${{ secrets._GITHUB_TOKEN || secrets.GITHUB_TOKEN }} # Auto-generated token
           labels: true # Auto-label issues/PRs using AI
